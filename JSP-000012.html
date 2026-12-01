@@ -1,271 +1,86 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Primes, Composites &amp; Pitch Resolution</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Legendre Conjecture Verification Tool</title>
     <style>
-        body { background-color: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        .card { background-color: #161b22; border: 1px solid #30363d; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; line-height: 1.6; background-color: #f9f9fb; }
+        .container { max-width: 650px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h2 { color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        input { padding: 12px; width: 120px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        button { padding: 12px 24px; cursor: pointer; background: #2980b9; color: white; border: none; border-radius: 4px; font-size: 16px; transition: background 0.3s; }
+        button:hover { background: #3498db; }
+        .result { margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 18px; }
+        th, td { border: 1px solid #ecf0f1; padding: 12px; text-align: left; }
+        th { background-color: #f7f9fa; color: #34495e; }
+        .value { font-family: 'Courier New', Courier, monospace; font-weight: bold; }
     </style>
 </head>
-<body class="p-6 max-w-7xl mx-auto">
-    <header class="mb-6 border-b border-gray-800 pb-4">
-        <h1 class="text-2xl font-bold text-cyan-400">Primes, Composites &amp; Step Pitch</h1>
-        <p class="text-sm text-gray-400 mt-1">Cumulative primes $\pi(n^2)$, composites $C(n^2)$, $2n - 2$, and Napier density at 0.5 / 1.0 step.</p>
-    </header>
+<body>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="card p-4 rounded-xl shadow-lg flex flex-col justify-between">
-            <div>
-                <h2 class="text-sm font-semibold text-gray-200 mb-3">Controls</h2>
-                <div class="mb-3">
-                    <label class="block text-xs text-gray-400 mb-1">$n_{\max}$: <span id="nMaxVal" class="text-cyan-400 font-bold">5</span></label>
-                    <input type="range" id="nMaxSlider" min="2" max="150" value="5" class="w-full accent-cyan-500 cursor-pointer">
-                </div>
-                <div>
-                    <span class="block text-xs text-gray-400 mb-1">Step:</span>
-                    <div class="flex gap-3">
-                        <label class="flex items-center gap-1.5 cursor-pointer text-xs">
-                            <input type="radio" name="stepMode" value="1.0" class="accent-cyan-500"> 1.0
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer text-xs">
-                            <input type="radio" name="stepMode" value="0.5" checked class="accent-cyan-500"> 0.5
-                        </label>
-                    </div>
-                </div>
-            </div>
-            <div class="text-[11px] text-gray-500 pt-2 mt-2 border-t border-gray-800">
-                $C(m) = \max(0, m - 1 - \pi(m))$ for $m \ge 2$.
-            </div>
-        </div>
+<div class="container">
+    <h2>Legendre Conjecture Verification Tool</h2>
 
-        <div class="card p-4 rounded-xl shadow-lg flex flex-col justify-center items-center text-center">
-            <span class="text-xs text-gray-400 mb-1">Primes $\pi(n_{\max}^2)$</span>
-            <span id="metricPiVal" class="text-3xl font-extrabold text-emerald-400">---</span>
-            <span class="text-xs text-gray-500 mt-1">Up to $n_{\max}^2$</span>
-        </div>
+    <p>
+        Enter a natural number <em>n</em> to calculate the structure of the interval [n², (n+1)²]. Prime staircase → monotonic increase between square numbers: 
+        <a href="https://codepen.io/Hyama/pen/019efbf0-001f-7fac-81d0-5e205a3eac79" target="_blank">Legendre Square Synchronization Viewer2</a>
+    </p>
 
-        <div class="card p-4 rounded-xl shadow-lg flex flex-col justify-center items-center text-center">
-            <span class="text-xs text-gray-400 mb-1">Composites $C(n_{\max}^2)$</span>
-            <span id="metricCompVal" class="text-3xl font-extrabold text-rose-400">---</span>
-            <span class="text-xs text-gray-500 mt-1">Non-prime integers $\ge 2$</span>
-        </div>
+    <input type="number" id="nInput" value="10" min="1">
+    <button onclick="calculate()">Calculate</button>
 
-        <div class="card p-4 rounded-xl shadow-lg flex flex-col justify-center items-center text-center">
-            <span class="text-xs text-gray-400 mb-1">Napier $n_{\max}^2 / \ln(n_{\max}^2)$</span>
-            <span id="metricNapierVal" class="text-3xl font-extrabold text-purple-400">---</span>
-            <span class="text-xs text-gray-500 mt-1">Log density</span>
-        </div>
-    </div>
+    <div class="result" id="output"></div>
+</div>
 
-    <div class="card p-5 rounded-xl shadow-lg mb-6">
-        <h2 class="text-base font-semibold text-gray-200 mb-3">Step Density &amp; Composite Chart</h2>
-        <div class="relative w-full" style="height: 380px;">
-            <canvas id="densityChart"></canvas>
-        </div>
-    </div>
+<script>
+    function formatNumber(num) {
+        return num.toLocaleString();
+    }
 
-    <div class="card p-5 rounded-xl shadow-lg">
-        <h2 class="text-base font-semibold text-gray-200 mb-3">Step Table</h2>
-        <div class="overflow-x-auto max-h-64">
-            <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                    <tr class="border-b border-gray-800 text-gray-400">
-                        <th class="p-2">Step ($n$)</th>
-                        <th class="p-2">Point ($n^2$)</th>
-                        <th class="p-2 text-emerald-400">Primes $\pi$</th>
-                        <th class="p-2 text-rose-400">Composites $C$</th>
-                        <th class="p-2 text-amber-400">$2n - 2$</th>
-                        <th class="p-2 text-purple-400">Napier</th>
-                        <th class="p-2 text-cyan-300">$\pi - (2n-2)$</th>
-                    </tr>
-                </thead>
-                <tbody id="dataTableBody" class="divide-y divide-gray-800 text-gray-300"></tbody>
+    function isPrime(num) {
+        if (num <= 1) return false;
+        for (let i = 2; i <= Math.sqrt(num); i++) {
+            if (num % i === 0) return false;
+        }
+        return true;
+    }
+
+    function calculate() {
+        const n = parseInt(document.getElementById('nInput').value);
+        const start = n * n;
+        const end = (n + 1) * (n + 1);
+        
+        let primeCount = 0;
+        let compositeCount = 0;
+
+        for (let i = start; i <= end; i++) {
+            if (i % 2 !== 0) {
+                if (isPrime(i)) primeCount++;
+                else compositeCount++;
+            }
+        }
+
+        const a = primeCount;
+        const b = compositeCount;
+        
+        const output = `
+            <h3>Analysis for n = ${formatNumber(n)}</h3>
+            <p>Interval: [${formatNumber(start)}, ${formatNumber(end)}]</p>
+            <table>
+                <tr><th>Component</th><th>Value</th></tr>
+                <tr><td>Odd Primes (a)</td><td class="value">${formatNumber(a)}</td></tr>
+                <tr><td>Odd Composites (b)</td><td class="value">${formatNumber(b)}</td></tr>
+                <tr><td>a²</td><td class="value">${formatNumber(a * a)}</td></tr>
+                <tr><td>2ab</td><td class="value">${formatNumber(2 * a * b)}</td></tr>
+                <tr><td>b²</td><td class="value">${formatNumber(b * b)}</td></tr>
+                <tr><td>Total (a²+2ab+b²)</td><td class="value">${formatNumber(a*a + 2*a*b + b*b)}</td></tr>
             </table>
-        </div>
-    </div>
+        `;
+        document.getElementById('output').innerHTML = output;
+    }
+</script>
 
-    <script>
-        let chartInstance = null;
-
-        function sieve(maxLimit) {
-            const isPrime = new Uint8Array(maxLimit + 1);
-            isPrime.fill(1);
-            isPrime[0] = 0;
-            isPrime[1] = 0;
-            for (let p = 2; p * p <= maxLimit; p++) {
-                if (isPrime[p]) {
-                    for (let i = p * p; i <= maxLimit; i += p) {
-                        isPrime[i] = 0;
-                    }
-                }
-            }
-            const pi = new Int32Array(maxLimit + 1);
-            let count = 0;
-            for (let i = 0; i <= maxLimit; i++) {
-                if (isPrime[i]) count++;
-                pi[i] = count;
-            }
-            return pi;
-        }
-
-        function compositeCountUpTo(m, piCount) {
-            return m >= 2 ? Math.max(0, m - 1 - piCount) : 0;
-        }
-
-        function updateDashboard() {
-            const nMax = parseFloat(document.getElementById('nMaxSlider').value);
-            const stepMode = parseFloat(document.querySelector('input[name="stepMode"]:checked').value);
-            document.getElementById('nMaxVal').innerText = nMax;
-
-            const maxVal = Math.ceil(nMax * nMax);
-            const piTable = sieve(maxVal);
-
-            const labels = [];
-            const piCounts = [];
-            const compCounts = [];
-            const line2nMinus2 = [];
-            const napierDensity = [];
-            const tableRows = [];
-
-            for (let n = 1.0; n <= nMax + 1e-9; n += stepMode) {
-                const nClamped = Math.min(n, nMax);
-                const nFormatted = Number(nClamped.toFixed(1));
-                const approxVal = nClamped * nClamped;
-                const intVal = Math.min(maxVal, Math.floor(approxVal));
-
-                const piCount = piTable[intVal];
-                const compCount = compositeCountUpTo(intVal, piCount);
-                const b2Val = 2 * nClamped - 2;
-                const lnN2 = approxVal > 1 ? Math.log(approxVal) : 0;
-                const densityVal = lnN2 > 0 ? (approxVal / lnN2) : 0;
-                const diff = piCount - b2Val;
-
-                labels.push('n=' + nFormatted);
-                piCounts.push(piCount);
-                compCounts.push(compCount);
-                line2nMinus2.push(Number(b2Val.toFixed(1)));
-                napierDensity.push(Number(densityVal.toFixed(2)));
-
-                const stepInterval = Math.max(1, Math.floor(nMax / 10));
-                if (nFormatted <= 15 || Math.abs((nFormatted % stepInterval)) < 1e-6 || Math.abs(nFormatted - nMax) < 1e-6) {
-                    tableRows.push(`
-                        <tr class="hover:bg-gray-800/50">
-                            <td class="p-2 font-mono text-cyan-400">${nFormatted}</td>
-                            <td class="p-2 font-mono text-gray-400">${approxVal.toFixed(1)}</td>
-                            <td class="p-2 font-mono text-emerald-400 font-bold">${piCount}</td>
-                            <td class="p-2 font-mono text-rose-400 font-bold">${compCount}</td>
-                            <td class="p-2 font-mono text-amber-400">${b2Val.toFixed(1)}</td>
-                            <td class="p-2 font-mono text-purple-400">${densityVal.toFixed(2)}</td>
-                            <td class="p-2 font-mono text-cyan-300 font-bold">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}</td>
-                        </tr>
-                    `);
-                }
-            }
-
-            const finalInt = Math.floor(nMax * nMax);
-            const finalPi = piTable[finalInt];
-            const finalComp = compositeCountUpTo(finalInt, finalPi);
-            const finalN2 = nMax * nMax;
-            const finalNapier = finalN2 > 1 ? (finalN2 / Math.log(finalN2)) : 0;
-
-            document.getElementById('metricPiVal').innerText = finalPi;
-            document.getElementById('metricCompVal').innerText = finalComp;
-            document.getElementById('metricNapierVal').innerText = finalNapier.toFixed(1);
-            document.getElementById('dataTableBody').innerHTML = tableRows.join('');
-
-            renderChart(labels, piCounts, compCounts, line2nMinus2, napierDensity, nMax, stepMode);
-        }
-
-        function renderChart(labels, piCounts, compCounts, line2n2, napierDens, nMax, stepMode) {
-            const ctx = document.getElementById('densityChart').getContext('2d');
-            if (chartInstance) {
-                chartInstance.destroy();
-            }
-
-            let tickStep = stepMode === 0.5 ? 1 : 1;
-            if (nMax > 10) tickStep = stepMode === 0.5 ? 2 : 1;
-            if (nMax > 50) tickStep = stepMode === 0.5 ? 10 : 5;
-            if (nMax > 100) tickStep = stepMode === 0.5 ? 20 : 10;
-
-            chartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        {
-                            label: 'Primes π(n²)',
-                            data: piCounts,
-                            borderColor: '#34d399',
-                            backgroundColor: '#34d39920',
-                            borderWidth: 2.5,
-                            tension: 0.1
-                        },
-                        {
-                            label: 'Composites C(n²)',
-                            data: compCounts,
-                            borderColor: '#fb7185',
-                            backgroundColor: '#fb718520',
-                            borderWidth: 2,
-                            tension: 0.1
-                        },
-                        {
-                            label: '2n - 2',
-                            data: line2n2,
-                            borderColor: '#fbbf24',
-                            borderWidth: 2,
-                            borderDash: [4, 4],
-                            tension: 0.1
-                        },
-                        {
-                            label: 'Napier',
-                            data: napierDens,
-                            borderColor: '#c084fc',
-                            backgroundColor: '#c084fc20',
-                            borderWidth: 2,
-                            borderDash: [2, 2],
-                            tension: 0.1
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        x: {
-                            title: { display: true, text: 'Step n (' + stepMode + ')', color: '#9ca3af' },
-                            grid: { color: '#30363d' },
-                            ticks: {
-                                color: '#9ca3af',
-                                stepSize: tickStep,
-                                autoSkip: true,
-                                maxTicksLimit: 30
-                            }
-                        },
-                        y: {
-                            type: 'linear',
-                            display: true,
-                            title: { display: true, text: 'Count', color: '#c9d1d9' },
-                            grid: { color: '#30363d' },
-                            ticks: { color: '#9ca3af' }
-                        }
-                    },
-                    plugins: {
-                        legend: { labels: { color: '#c9d1d9' } }
-                    }
-                }
-            });
-        }
-
-        document.getElementById('nMaxSlider').addEventListener('input', updateDashboard);
-        document.querySelectorAll('input[name="stepMode"]').forEach(radio => {
-            radio.addEventListener('change', updateDashboard);
-        });
-
-        updateDashboard();
-    </script>
 </body>
 </html>
